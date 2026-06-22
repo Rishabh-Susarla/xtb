@@ -197,7 +197,7 @@ subroutine md(env,mol,chk,calc, &
    integer, allocatable :: na(:),nb(:),nc(:)
    character(len=80) :: atmp
    character(len=:),allocatable :: fname
-   integer :: ich,trj,pdb,imdl
+   integer :: ich,trj,pdb,imdl,qtrj
    logical :: exist
 
    type(metadyn_setvar) :: metasetlocal
@@ -358,6 +358,12 @@ subroutine md(env,mol,chk,calc, &
       write(atmp,'(''xtb.trj.'',i0)')icall
    endif
    call open_file(trj,trim(atmp),'w')
+   call open_file(qtrj,'xtb_charges.dat','w')
+   write(qtrj,'(a)',advance='no') '# step'
+   do i = 1, mol%n
+        write(qtrj,'(1x,a,i0)',advance='no') 'q', i
+   end do
+   write(qtrj,*)
    pdb = -1
    if (allocated(mol%pdb) .and. icall == 0) then
       call open_file(pdb, 'xtb-trj.pdb', 'w')
@@ -425,6 +431,11 @@ subroutine md(env,mol,chk,calc, &
       call singlepoint &
          &     (env,mol,chk,calc, &
          &      egap,et,maxiter,0,.true.,.true.,accu,epot,grd,sigma,res)
+      write(qtrj,'(i10)',advance='no') nstep
+      do i = 1, mol%n
+         write(qtrj,'(1x,es20.12)',advance='no') chk%wfn%q(i)
+      end do
+      write(qtrj,*)
 
       if (metasetlocal%maxsave.ne.0) then
          metatime = metatime + 1.0_wp
@@ -662,6 +673,7 @@ subroutine md(env,mol,chk,calc, &
 
    ! exit
 1000 call close_file(trj)
+     call close_file(qtrj)
    if (pdb /= -1) then
       call close_file(pdb)
    end if
